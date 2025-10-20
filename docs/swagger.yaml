@@ -1,0 +1,394 @@
+definitions:
+  models.CostCalculationResponse:
+    properties:
+      count:
+        description: Количество подписок
+        example: 3
+        type: integer
+      end_period:
+        description: Конец периода
+        example: 12-2025
+        type: string
+      filters:
+        additionalProperties: {}
+        description: Примененные фильтры
+        type: object
+      start_period:
+        description: Начало периода
+        example: 01-2025
+        type: string
+      total_cost:
+        description: Суммарная стоимость
+        example: 1200
+        type: integer
+    type: object
+  models.CreateSubscriptionRequest:
+    properties:
+      end_date:
+        description: Дата окончания (опционально)
+        example: 12-2025
+        type: string
+      price:
+        description: Стоимость (обязательно, >= 0)
+        example: 400
+        minimum: 0
+        type: integer
+      service_name:
+        description: Название сервиса (обязательно)
+        example: Yandex Plus
+        maxLength: 255
+        minLength: 1
+        type: string
+      start_date:
+        description: Дата начала в формате MM-YYYY
+        example: 07-2025
+        type: string
+      user_id:
+        description: ID пользователя (обязательно)
+        example: 60601fee-2bf1-4721-ae6f-7636e79a0cba
+        type: string
+    required:
+    - price
+    - service_name
+    - start_date
+    - user_id
+    type: object
+  models.ErrorResponse:
+    properties:
+      code:
+        description: HTTP код ошибки
+        example: 400
+        type: integer
+      error:
+        description: Сообщение об ошибке
+        example: validation_error
+        type: string
+      message:
+        description: Дополнительное описание
+        example: Некорректный формат данных
+        type: string
+    type: object
+  models.ListResponse:
+    properties:
+      limit:
+        description: Лимит на странице
+        example: 50
+        type: integer
+      offset:
+        description: Текущее смещение
+        example: 0
+        type: integer
+      subscriptions:
+        description: Список подписок
+        items:
+          $ref: '#/definitions/models.Subscription'
+        type: array
+      total:
+        description: Общее количество записей
+        example: 100
+        type: integer
+    type: object
+  models.Subscription:
+    properties:
+      created_at:
+        description: Время создания записи
+        example: "2025-10-20T21:00:00Z"
+        type: string
+      end_date:
+        description: Дата окончания (опционально, MM-YYYY)
+        example: 12-2025
+        type: string
+      id:
+        description: Уникальный идентификатор подписки
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      price:
+        description: Стоимость в рублях (целое число)
+        example: 400
+        type: integer
+      service_name:
+        description: Название сервиса
+        example: Yandex Plus
+        type: string
+      start_date:
+        description: Дата начала (MM-YYYY)
+        example: 07-2025
+        type: string
+      updated_at:
+        description: Время последнего обновления
+        example: "2025-10-20T21:00:00Z"
+        type: string
+      user_id:
+        description: ID пользователя
+        example: 60601fee-2bf1-4721-ae6f-7636e79a0cba
+        type: string
+    type: object
+  models.SuccessResponse:
+    properties:
+      data:
+        description: Данные ответа
+      message:
+        description: Сообщение об успехе
+        example: Операция выполнена успешно
+        type: string
+    type: object
+  models.UpdateSubscriptionRequest:
+    properties:
+      end_date:
+        description: Дата окончания
+        example: 01-2026
+        type: string
+      price:
+        description: Стоимость
+        example: 500
+        minimum: 0
+        type: integer
+      service_name:
+        description: Название сервиса
+        example: Netflix
+        maxLength: 255
+        minLength: 1
+        type: string
+      start_date:
+        description: Дата начала
+        example: 08-2025
+        type: string
+    type: object
+info:
+  contact: {}
+paths:
+  /api/v1/cache/stats:
+    get:
+      description: Возвращает статистику использования кеша
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Статистика кеша
+      tags:
+      - monitoring
+  /api/v1/health:
+    get:
+      description: Возвращает статус работоспособности сервиса
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Проверка здоровья сервиса
+      tags:
+      - health
+  /api/v1/subscriptions:
+    get:
+      description: Возвращает список подписок с фильтрацией и пагинацией
+      parameters:
+      - description: UUID пользователя
+        in: query
+        name: user_id
+        type: string
+      - description: Название сервиса
+        in: query
+        name: service_name
+        type: string
+      - description: Количество записей на странице (по умолчанию 50, макс 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Смещение для пагинации (по умолчанию 0)
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.ListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Получить список подписок
+      tags:
+      - subscriptions
+    post:
+      consumes:
+      - application/json
+      description: Создает новую подписку пользователя
+      parameters:
+      - description: Данные подписки
+        in: body
+        name: subscription
+        required: true
+        schema:
+          $ref: '#/definitions/models.CreateSubscriptionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Subscription'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Создать новую подписку
+      tags:
+      - subscriptions
+  /api/v1/subscriptions/{id}:
+    delete:
+      description: Удаляет подписку по ID
+      parameters:
+      - description: ID подписки (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Удалить подписку
+      tags:
+      - subscriptions
+    get:
+      description: Возвращает подписку по её уникальному идентификатору
+      parameters:
+      - description: ID подписки (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Subscription'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Получить подписку по ID
+      tags:
+      - subscriptions
+    put:
+      consumes:
+      - application/json
+      description: Обновляет существующую подписку
+      parameters:
+      - description: ID подписки (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Данные для обновления
+        in: body
+        name: subscription
+        required: true
+        schema:
+          $ref: '#/definitions/models.UpdateSubscriptionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Subscription'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Обновить подписку
+      tags:
+      - subscriptions
+  /api/v1/subscriptions/cost:
+    get:
+      description: Вычисляет суммарную стоимость подписок за период с фильтрацией
+      parameters:
+      - description: UUID пользователя
+        in: query
+        name: user_id
+        type: string
+      - description: Название сервиса
+        in: query
+        name: service_name
+        type: string
+      - description: Начало периода (MM-YYYY)
+        in: query
+        name: start_period
+        required: true
+        type: string
+      - description: Конец периода (MM-YYYY)
+        in: query
+        name: end_period
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.CostCalculationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Вычислить стоимость подписок
+      tags:
+      - subscriptions
+swagger: "2.0"

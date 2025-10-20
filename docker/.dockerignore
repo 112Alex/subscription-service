@@ -1,0 +1,36 @@
+cat > .dockerignore << 'EOF'
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Binaries
+bin/
+dist/
+*.exe
+
+# Environment
+.env
+
+# Docker
+docker-compose.yml
+
+# Logs
+*.log
+
+# Temporary files
+tmp/
+temp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go
+vendor/
+EOF
