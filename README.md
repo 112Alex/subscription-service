@@ -1,4 +1,3 @@
-cat > README.md << 'EOF'
 # Subscription Service
 
 REST API сервис для управления подписками пользователей с интеграцией Kafka и PostgreSQL.
@@ -113,6 +112,3 @@ make test
 ## Переменные окружения
 
 См. файл `.env.example` для списка всех доступных переменных.
-
-## Лицензия
-MIT
